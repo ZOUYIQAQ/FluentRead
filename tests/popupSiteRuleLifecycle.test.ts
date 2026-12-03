@@ -7,14 +7,15 @@ await vi.hoisted(async () => {
         Object.defineProperty(globalThis, key, {configurable: true, writable: true, value: (window as any)[key]});
     }
 });
-vi.mock('@/src/ui/i18n', () => ({useUiI18n: () => ({t: (key: string) => key, translateLegacy: (text: string) => text})}));
+vi.mock('@/src/ui/i18n', () => ({useUiI18n: () => ({language: {value: 'zh-CN'}, t: (key: string, vars?: {language: string}) => vars?.language ?? key, translateLegacy: (text: string) => text})}));
 
 import {createApp, defineComponent, h, KeepAlive, nextTick, reactive, ref, type App} from 'vue';
 import PopupSiteRule from '@/src/app/popup/PopupSiteRule.vue';
+import PopupLanguageRule from '@/src/app/popup/PopupLanguageRule.vue';
 
 let app: App | undefined;
 let host: HTMLDivElement;
-const always = vi.fn(), disabled = vi.fn();
+const always = vi.fn(), disabled = vi.fn(), setLanguage = vi.fn();
 const Empty = defineComponent({render: () => null});
 const defaults = () => ({active: true, context: {}, domain: 'example.com', supported: true,
     alwaysTranslated: false, alwaysPaused: false, extensionDisabled: false, autoTranslate: false,
@@ -47,6 +48,48 @@ beforeEach(() => {vi.clearAllMocks();host = document.createElement('div');docume
 afterEach(() => {app?.unmount();app = undefined;host.remove();});
 
 describe('PopupSiteRule 真实组件的网站规则与事件归属', () => {
+    it('管理入口常驻；语言开关跟随页面并拒绝过期动作', async () => {
+        const props = reactive({active: true, context: 1, language: undefined as string | undefined, enabled: false, busy: false});
+        const manage = vi.fn();
+        app = createApp({render: () => h(PopupLanguageRule, {...props, onManage: manage, onSetLanguage: setLanguage})});
+        app.mount(host);
+        const management = host.querySelector<HTMLButtonElement>('[data-setting="manage-auto-translate-languages"]')!;
+        /** 从当前视图取开关，以便验证跟随页面识别状态出现或消失。 */
+        const languageButton = () => host.querySelector<HTMLButtonElement>('[data-setting="always-translate-language"]');
+        expect(languageButton()).toBeNull();
+        expect(management.textContent).toContain('settings.pageLanguage.title');
+        management.click();
+        expect(manage).toHaveBeenCalledOnce();
+        props.language = 'en';
+        await nextTick();
+        const button = languageButton()!;
+        expect(button.textContent).toContain('英语');
+        expect(management.querySelector('span')).toBeNull();
+        expect(management.getAttribute('aria-label')).toBe('settings.pageLanguage.title');
+        button.click();
+        expect(setLanguage).toHaveBeenLastCalledWith('en', true);
+        const oldClick = Object.getOwnPropertySymbols(button).map(key => (button as any)[key]).find(value => value?.onClick).onClick.value;
+        props.enabled = true;
+        await nextTick();
+        oldClick();
+        expect(setLanguage).toHaveBeenCalledTimes(1);
+        button.click();
+        expect(setLanguage).toHaveBeenLastCalledWith('en', false);
+        props.busy = true;
+        await nextTick();
+        button.dispatchEvent(new Event('click'));
+        expect(setLanguage).toHaveBeenCalledTimes(2);
+        management.click();
+        expect(manage).toHaveBeenCalledTimes(2);
+        props.language = 'zh-Hant';
+        await nextTick();
+        expect(button.textContent).toContain('繁');
+        props.language = 'unknown';
+        await nextTick();
+        expect(languageButton()).toBeNull();
+        expect(management.disabled).toBe(false);
+    });
+
     it('网站区只显示两个网站开关', async () => {
         await mount();
         expect([...host.querySelectorAll('button')]).toEqual([button('always'), button('disabled')]);

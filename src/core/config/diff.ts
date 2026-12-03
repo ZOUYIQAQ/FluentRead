@@ -285,6 +285,7 @@ const FIELD_DEFINITIONS: Record<string, FieldDefinition> = {
     glossaryLibraries: {group: 'translation', label: '术语库内容', format: formatGlossaryLibraries},
 
     autoTranslate: {group: 'siteRules', label: '所有网站自动翻译', format: formatBoolean},
+    autoTranslateLanguages: {group: 'siteRules', label: '按页面语言自动翻译'},
     alwaysTranslateDomains: {group: 'siteRules', label: '始终翻译网站'},
     disabledExtensionDomains: {group: 'siteRules', label: '禁用扩展网站'},
     translationOnlyDomains: {group: 'siteRules', label: '仅显示译文网站'},

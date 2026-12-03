@@ -155,6 +155,34 @@ h2 { margin-bottom: 0; font-size: var(--fr-text-lg, 15px); line-height: 1.35; le
 .switch.compact i { width: 18px; height: 18px; }
 .switch.compact[aria-checked="true"] i { transform: translateX(16px); }
 .language-pair { display: grid; grid-template-columns: 1fr 20px 1fr; align-items: end; gap: 6px; margin-top: 8px; }
+/* 语言规则共享两个选择器的标题栏；两种识别状态共用同一行和同一设置入口。 */
+.language-pair:has(.popup-language-rule) { row-gap: 3px; }
+.popup-language-rule {
+  grid-column: 1 / -1; display: flex; align-items: center; gap: 4px; min-width: 0;
+  color: var(--muted); font-size: var(--fr-text-xs, 11px); line-height: 1.3;
+}
+.language-pair-heading { flex: none; margin-inline: 2px auto; font-weight: 600; }
+.popup-language-rule button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-width: 24px; min-height: 24px;
+  padding: 2px 4px; border: 0; border-radius: var(--fr-radius-xs, 6px); background: transparent;
+  color: inherit; font: inherit; text-align: start; cursor: pointer;
+}
+.popup-language-rule button > span { min-width: 0; overflow-wrap: anywhere; }
+.popup-language-rule button:enabled:hover { background: var(--surface-soft); color: var(--ink); }
+.popup-language-rule button:disabled { opacity: .65; cursor: default; }
+.language-rule-settings svg { flex: none; width: 15px; height: 15px; }
+.language-rule-track {
+  display: inline-flex; flex: none; align-items: center; width: 22px; height: 13px; padding: 2px;
+  border-radius: 10px; background: var(--muted);
+}
+.language-rule-track::after {
+  content: ''; width: 9px; height: 9px; border-radius: 50%; background: var(--surface);
+}
+.language-rule-toggle[aria-checked="true"] .language-rule-track { justify-content: flex-end; background: var(--brand-strong); }
+@media (any-pointer: coarse) {
+  .popup-language-rule button { min-width: 46px; min-height: 46px; }
+}
+:root[data-fluentread-android-popup] .popup-language-rule button { min-width: 46px; min-height: 46px; }
 .language-pair label > span, .choice-block > label { display: block; margin: 0 0 4px 2px; color: var(--muted); font-size: var(--fr-text-xs, 11px); font-weight: 500; }
 .language-pair select, .select-row select {
   width: 100%; height: 34px; padding: 0 28px 0 10px; border: 1px solid var(--line); border-radius: var(--fr-control-radius, 8px);

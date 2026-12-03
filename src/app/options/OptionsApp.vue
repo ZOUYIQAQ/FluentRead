@@ -375,7 +375,7 @@ const localizedNavigationGroups = computed(() => navigationGroups.map((group) =>
 const localizedNavigationItems = computed(() => localizedNavigationGroups.value.flatMap((group) => group.items))
 const localizedSearchTargets = computed(() => settingsSearchTargets.filter(isAvailableSettingsEntry).map((target) => ({
   ...target,
-  label: target.id === 'information-highlight' ? t('informationHighlight.title') : translateLegacy(target.label),
+  label: target.labelKey ? t(target.labelKey) : translateLegacy(target.label),
   description: translateLegacy(target.description),
   searchTerms: `${target.label} ${target.searchTerms}`,
 })))

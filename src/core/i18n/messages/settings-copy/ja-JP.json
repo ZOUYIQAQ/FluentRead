@@ -1,5 +1,10 @@
 {
   "messages": {
+    "popup.translationLanguages": "翻訳言語",
+    "settings.pageLanguage.title": "ページの言語で自動翻訳",
+    "settings.pageLanguage.description": "選択した言語のページを自動翻訳します。翻訳先の言語と除外した言語は対象外です。",
+    "settings.pageLanguage.all": "すべての言語を選択",
+    "settings.pageLanguage.always": "{language}のページを常に翻訳",
     "safari.freePool.policy": "Safari では許可済みの無料翻訳サービスのみを使用します",
     "safari.freePool.loading": "サービスのアクセス権を確認中…",
     "safari.freePool.error": "アクセス権を確認できません。パネルまたは設定を開き直して再試行してください。",

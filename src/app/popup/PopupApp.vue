@@ -131,13 +131,17 @@
     <template v-for="moduleId in visiblePopupModuleOrder" :key="moduleId">
     <section v-if="moduleId === 'translation'" class="hero-card" data-popup-module="translation">
       <div class="language-pair">
+        <PopupLanguageRule v-if="!isThunderbird" :active="popupContext.active.value" :context="pageContext.revision.value"
+          :language="eligiblePageLanguage" :enabled="Boolean(eligiblePageLanguage && config.autoTranslateLanguages.includes(eligiblePageLanguage))"
+          :busy="translating || pageState.savingRule || currentSiteExtensionDisabled || config.autoTranslate || !config.on"
+          :onSetLanguage="pageActions.setLanguage" :onManage="popupActions.languageSettings" />
         <label>
-          <span>源语言</span>
+          <span v-if="isThunderbird">源语言</span>
           <PopupLanguageSelect aria-label="源语言" source v-model="config.from" :disabled="!config.on" :single-line="activeInterfaceSkin === 'default'" />
         </label>
         <span class="arrow">→</span>
         <label>
-          <span>目标语言</span>
+          <span v-if="isThunderbird">目标语言</span>
           <PopupLanguageSelect aria-label="目标语言" v-model="config.to" :disabled="!config.on" :single-line="activeInterfaceSkin === 'default'" />
         </label>
       </div>
@@ -515,6 +519,7 @@ import ServiceIcon from '@/src/ui/components/ServiceIcon.vue';
 import {popupQuickFeatureIconPaths, popupQuickFeatureIconTones, type PopupQuickFeatureIconTone} from '@/src/ui/popupQuickFeatureIcons';
 import {useUiI18n} from '@/src/ui/i18n';
 import PopupSiteRule from './PopupSiteRule.vue';
+import PopupLanguageRule from './PopupLanguageRule.vue';
 import {browserCapabilities} from '@/src/platform/browser/capabilities';
 import {isBrowserTabId} from '@/src/platform/browser/ids';
 import {canOpenTranslationSidepanel, openTranslationSidepanel} from '@/src/platform/browser/translationSidepanel';
@@ -768,6 +773,10 @@ const currentSiteExtensionSwitchLabel = computed(() => currentSiteSupported.valu
     ? `恢复 ${currentSiteDomain.value} 的扩展`
     : `在 ${currentSiteDomain.value} 禁用扩展`
   : '在此网站禁用扩展（当前页面不可用）');
+/** 仅在当前页可识别、可翻译时提供本语言开关；管理入口始终可用。 */
+const eligiblePageLanguage = computed(() => currentSiteSupported.value && pageState.pageLanguage
+  && pageState.pageLanguage !== config.value.to && !config.value.excludedLanguages.includes(pageState.pageLanguage)
+  ? pageState.pageLanguage : undefined);
 const siteRuleModuleProps = computed(() => ({
   active: popupContext.active.value,
   context: pageContext.revision.value,
@@ -951,7 +960,8 @@ const pageActions = createPopupPageActions({state: pageState, config: () => conf
   persistRule: persistSiteRulePatch,
   openPdf: source => browser.tabs.create({url: createPdfReaderUrl(browser.runtime.getURL('document.html'), source)}),
   onStatus: readPageResult, onFailure: diagnostic => {pageDiagnostic.value = diagnostic},
-  send: (id, message) => browser.tabs.sendMessage(id, message, {frameId: 0}),
+  send: (id, message) => browser.tabs.sendMessage(id, message.type === 'getFullPageTranslationState'
+    ? {...message, includePageLanguage: true} : message, {frameId: 0}),
   notice: () => {}, close: closePopupSurface, translate: t, thunderbird: isThunderbird});
 const {hydrate: hydrateCurrentSite, toggle: togglePageTranslation, section: startSectionTranslation,
   setAlways: setCurrentSiteAlwaysTranslated, setDisabled: setCurrentSiteExtensionDisabled} = pageActions;
@@ -1022,7 +1032,8 @@ const donationActions = computed(() => {
 const popupActions = computed(() => {
   const current = popupContext.capture();
   const bind = (run: () => void | Promise<void>) => () => {if (current()) return run()};
-  return {settings: bind(() => openOptions()), siteSettings: bind(() => openOptions('settings-sites')), serviceSettings: bind(() => openOptions('settings-services', undefined, config.value.service)),
+  return {languageSettings: bind(() => openOptions('settings-general', 'auto-translate-languages')),
+    settings: bind(() => openOptions()), siteSettings: bind(() => openOptions('settings-sites')), serviceSettings: bind(() => openOptions('settings-services', undefined, config.value.service)),
     services: bind(() => openDrawer('services')), sidebar: bind(openSidebarTranslation), cache: bind(clearCache)};
 });
 const sidepanelAvailable = canOpenTranslationSidepanel();

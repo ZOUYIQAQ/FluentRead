@@ -198,6 +198,14 @@ describe('options navigation view-model', () => {
 })
 
 describe('settings control search', () => {
+  it('按页面语言自动翻译的搜索结果直达通用设置的语言选择处', () => {
+    for (const query of ['按页面语言自动翻译', '始终翻译英语网页']) {
+      expect(filterSettingsSearchTargets(query)).toEqual([
+        expect.objectContaining({sectionId: 'settings-general', targetId: 'auto-translate-languages'}),
+      ])
+    }
+  })
+
   it('finds the exact floating-ball switch label and its detailed settings', () => {
     expect(filterSettingsSearchTargets('按功能选择翻译服务')).toEqual([
       expect.objectContaining({sectionId: 'settings-general', targetId: 'feature-services'}),

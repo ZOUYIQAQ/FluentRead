@@ -1,5 +1,10 @@
 {
   "messages": {
+    "popup.translationLanguages": "Языки",
+    "settings.pageLanguage.title": "Автоперевод по языку страницы",
+    "settings.pageLanguage.description": "Автоматически переводить страницы на выбранных языках, кроме языка перевода и исключённых языков.",
+    "settings.pageLanguage.all": "Выбрать все языки",
+    "settings.pageLanguage.always": "Всегда переводить страницы на языке {language}",
     "safari.freePool.policy": "Safari использует только разрешённые бесплатные сервисы перевода",
     "safari.freePool.loading": "Проверка разрешений сервисов…",
     "safari.freePool.error": "Не удалось проверить разрешения. Откройте панель или настройки заново и повторите попытку.",

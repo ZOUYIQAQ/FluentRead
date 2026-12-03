@@ -188,7 +188,7 @@ describe('Popup 首页关键信息', () => {
     expect(button.querySelector('.translate-label')?.textContent).toBe(`Translate (${shortcut})`);
     expect(document.querySelector('[data-testid="section-translation"]')).not.toBeNull();
     expect(createTab).not.toHaveBeenCalled();
-    const articleReads = [[7, {type: 'getFullPageTranslationState'}, {frameId: 0}]];
+    const articleReads = [[7, {type: 'getFullPageTranslationState', includePageLanguage: true}, {frameId: 0}]];
     expect(send.mock.calls).toEqual(articleReads);
     const font = document.querySelector('[data-testid="page-font-entry"]')!;
     expect(font.getAttribute('aria-pressed')).toBe('true');
@@ -228,7 +228,7 @@ describe('Popup 首页关键信息', () => {
     expect(font.getAttribute('data-font-state')).toBe('host');
     expect(font.getAttribute('aria-description')).toBeNull();
     expect(document.querySelector('[data-testid="page-font-error"]')).toBeNull();
-    expect(send.mock.calls).toEqual([[7, {type: 'getFullPageTranslationState'}, {frameId: 0}]]);
+    expect(send.mock.calls).toEqual([[7, {type: 'getFullPageTranslationState', includePageLanguage: true}, {frameId: 0}]]);
     expect(patches).not.toHaveBeenCalled();
   });
 
@@ -254,8 +254,8 @@ describe('Popup 首页关键信息', () => {
     expect(reopenedFont.getAttribute('data-font-state')).toBe('browser-default');
     expect(reopenedFont.hasAttribute('disabled')).toBe(false);
     expect(send.mock.calls).toEqual([
-      [7, {type: 'getFullPageTranslationState'}, {frameId: 0}],
-      [7, {type: 'getFullPageTranslationState'}, {frameId: 0}],
+      [7, {type: 'getFullPageTranslationState', includePageLanguage: true}, {frameId: 0}],
+      [7, {type: 'getFullPageTranslationState', includePageLanguage: true}, {frameId: 0}],
     ]);
     expect(patches).toHaveBeenCalledOnce();
   });

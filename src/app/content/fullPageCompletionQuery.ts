@@ -16,6 +16,7 @@ import {
 } from '@/src/app/content/features';
 
 interface FullPageCompletionQueryState {
+    readPageLanguage?(): Promise<string>;
     isSiteDisabled(): boolean;
     isPageSuspended?(): boolean;
 }
@@ -52,14 +53,20 @@ export function handleFullPageCompletionQuery(
         sendResponse({status: 'success', sessionId: getFullPageTranslationFrameState().sessionId, outcomes});
         return true;
     }
-    const diagnostic = config.on !== false && !state.isSiteDisabled() && !state.isPageSuspended?.()
-        ? getFullPageTranslationDiagnostic() : undefined;
-    sendResponse({
-        status: 'success',
-        documentToken: getFullPageTranslationDocumentToken(),
-        isTranslated: config.on !== false && !state.isSiteDisabled() && isFullPageTranslationActive(),
-        isSiteDisabled: state.isSiteDisabled(), toolbarStatus: getTranslationToolbarStatus(),
-        ...(diagnostic ? {diagnostic} : {}),
-    });
+    /** 等待语言期间页面可能已导航、暂停或停用，响应时重新读取可见状态。 */
+    const respond = (pageLanguage?: string) => {
+        const enabled = config.on !== false && !ctx.isInvalid && !state.isSiteDisabled() && !state.isPageSuspended?.();
+        const diagnostic = enabled ? getFullPageTranslationDiagnostic() : undefined;
+        sendResponse({
+            status: 'success', documentToken: getFullPageTranslationDocumentToken(),
+            ...(enabled && pageLanguage !== undefined ? {pageLanguage} : {}),
+            isTranslated: config.on !== false && !state.isSiteDisabled() && isFullPageTranslationActive(),
+            isSiteDisabled: state.isSiteDisabled(), toolbarStatus: getTranslationToolbarStatus(),
+            ...(diagnostic ? {diagnostic} : {}),
+        });
+    };
+    if (payload.includePageLanguage === true && config.on && !ctx.isInvalid && !state.isSiteDisabled() && !state.isPageSuspended?.() && state.readPageLanguage) {
+        void state.readPageLanguage().then(respond, () => respond());
+    } else respond();
     return true;
 }

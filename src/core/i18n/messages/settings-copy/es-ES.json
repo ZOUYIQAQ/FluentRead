@@ -1,5 +1,10 @@
 {
   "messages": {
+    "popup.translationLanguages": "Idiomas",
+    "settings.pageLanguage.title": "Traducción automática por idioma de la página",
+    "settings.pageLanguage.description": "Traduce automáticamente las páginas en los idiomas seleccionados, salvo el idioma de destino y los excluidos.",
+    "settings.pageLanguage.all": "Seleccionar todos los idiomas",
+    "settings.pageLanguage.always": "Traducir siempre las páginas en {language}",
     "safari.freePool.policy": "Safari solo usa servicios de traducción gratuitos autorizados",
     "safari.freePool.loading": "Comprobando permisos de los servicios…",
     "safari.freePool.error": "No se pudieron comprobar los permisos. Vuelve a abrir el panel o los ajustes e inténtalo de nuevo.",

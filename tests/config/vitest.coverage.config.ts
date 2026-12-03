@@ -157,6 +157,7 @@ export default defineConfig({
                 'src/providers/translation/chrome-translator.ts',
                 'src/providers/translation/microsoft.ts',
                 'src/app/popup/PopupSiteRule.vue',
+                'src/app/popup/PopupLanguageRule.vue',
                 'src/features/settings/ui/SitePreferencesSettings.vue',
                 'src/features/settings/ui/ParagraphHandlingSettings.vue',
                 'src/features/settings/ui/SelectionSettings.vue',
@@ -1244,6 +1245,8 @@ export default defineConfig({
                 'src/core/config/interfaceSkinRandom.ts',
                 'src/core/i18n/messages/interfaceSkinRandom.ts',
                 'src/features/area-translation/core/ocrTextAssembly.ts',
+                'src/app/content/pageLanguage.ts',
+                'src/app/content/pageLanguageDetection.ts',
             ],
             exclude: ['**/*.d.ts'],
             thresholds: {

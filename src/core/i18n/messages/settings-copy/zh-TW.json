@@ -1,5 +1,10 @@
 {
   "messages": {
+    "popup.translationLanguages": "翻譯語言",
+    "settings.pageLanguage.title": "依網頁語言自動翻譯",
+    "settings.pageLanguage.description": "開啟所選語言的網頁時自動翻譯。會略過目標語言和排除的語言。",
+    "settings.pageLanguage.all": "選取所有語言",
+    "settings.pageLanguage.always": "一律翻譯{language}網頁",
     "safari.freePool.policy": "Safari 免費服務僅使用已授權的線路",
     "safari.freePool.loading": "正在檢查服務權限…",
     "safari.freePool.error": "無法確認服務權限，請重新開啟面板或設定後重試。",

@@ -6,21 +6,22 @@
  */
 import {diagnoseFailure, normalizeDiagnostic, type Diagnostic} from '@/src/services/diagnostics'
 import type {Config} from '@/src/core/config/model'
+import {normalizeExcludedLanguages} from '@/src/core/config/pageTranslation'
 import {getSiteBaseDomain} from '@/src/core/site-rules/domain'
 import {isBrowserTabId} from '@/src/platform/browser/ids'
 import {getPdfSourceUrl} from '@/src/features/document-translation/core/pdfSource'
 import type {PopupActiveTab} from './pageContracts'
 export type {PopupActiveTab} from './pageContracts'
 
-export interface PopupPageState {tabId: number | null; windowId?: number; url: string; domain: string; translated: boolean; busy: boolean; savingRule: boolean}
-export type PopupSiteRulePatch = Partial<Pick<Config, 'alwaysTranslateDomains' | 'disabledExtensionDomains'>>
+export interface PopupPageState {tabId: number | null; windowId?: number; url: string; domain: string; pageLanguage?: string; translated: boolean; busy: boolean; savingRule: boolean}
+export type PopupSiteRulePatch = Partial<Pick<Config, 'alwaysTranslateDomains' | 'disabledExtensionDomains' | 'autoTranslateLanguages'>>
 export interface PopupPagePorts {
   state: PopupPageState
   config: () => Config
   active: () => boolean
   warning: () => string
   getTab: () => Promise<PopupActiveTab | undefined>
-  send: (tabId: number, message: {type: string; action?: string}) => Promise<unknown>
+  send: (tabId: number, message: {type: string; action?: string; includePageLanguage?: boolean}) => Promise<unknown>
   persistRule: (patch: PopupSiteRulePatch) => Promise<void>
   openPdf?: (sourceUrl: string) => Promise<unknown>
   notice: (message: string, type?: 'success' | 'error') => void
@@ -44,7 +45,10 @@ export function createPopupPageActions(ports: PopupPagePorts) {
     const value = (response as {documentToken?: unknown} | undefined)?.documentToken
     return typeof value === 'string' && value.length > 0 && value.length <= 128 ? value : undefined
   }
-  function acceptStatus(response: unknown) {stateSequence += 1;documentToken = tokenOf(response);ports.onStatus?.(response)}
+  function acceptStatus(response: unknown) {
+    if (response && typeof response === 'object' && 'pageLanguage' in response)
+      state.pageLanguage = normalizeExcludedLanguages([response.pageLanguage])[0]
+    stateSequence += 1;documentToken = tokenOf(response);ports.onStatus?.(response)}
   const disabled = () => Boolean(state.domain && ports.config().disabledExtensionDomains.includes(state.domain))
   function invalidate() {
     revision += 1;readSequence += 1;stateSequence += 1;operation = null;state.busy = false
@@ -60,7 +64,7 @@ export function createPopupPageActions(ports: PopupPagePorts) {
     ruleOperation = null;state.savingRule = false
     invalidate();const current = capture(), sequence = ++readSequence, statusVersion = stateSequence
     documentToken = undefined;ports.onStatus?.(undefined)
-    state.tabId = null;state.url = '';state.domain = '';state.translated = false
+    state.tabId = null;state.url = '';state.domain = '';state.pageLanguage = undefined;state.translated = false
     try {
       const tab = await ports.getTab()
       if (!current() || sequence !== readSequence || statusVersion !== stateSequence) return
@@ -151,7 +155,7 @@ export function createPopupPageActions(ports: PopupPagePorts) {
     return {domain, current, validating: () => current() && before === revision,
       finish: () => {if (ruleOperation === token) {ruleOperation = null;state.savingRule = false}}}
   }
-  async function saveRule(field: keyof PopupSiteRulePatch, enabled: boolean, task: NonNullable<ReturnType<typeof beginRule>>) {
+  async function saveRule(field: 'alwaysTranslateDomains' | 'disabledExtensionDomains', enabled: boolean, task: NonNullable<ReturnType<typeof beginRule>>) {
     const domains = ports.config()[field], domain = task.domain
     const next = enabled ? domains.includes(domain) ? domains : [...domains, domain] : domains.filter(item => item !== domain)
     ports.config()[field] = next
@@ -168,6 +172,25 @@ export function createPopupPageActions(ports: PopupPagePorts) {
       ports.notice(enabled ? `已在 ${task.domain} 禁用扩展` : `已恢复 ${task.domain} 的扩展`)
     } catch {if (task.current()) ports.notice('无法读取当前网站，请重试', 'error')}
     finally {task.finish()}
+  }
+  /** 保存前向当前顶层文档重新核对原文语言，导航或来源改变时丢弃旧按钮操作。 */
+  async function setLanguage(language: string, enabled: boolean) {
+    const task = beginRule(enabled)
+    if (!task) return
+    try {
+      if (!language || state.pageLanguage !== language || disabled() || !ports.config().on) return
+      const id = await target(task.validating)
+      if (id === undefined || !task.validating()) return
+      const current = await ports.send(id, {type: 'getFullPageTranslationState', includePageLanguage: true}) as {pageLanguage?: string; documentToken?: string} | undefined
+      if (!task.validating() || !current || !documentToken || current.documentToken !== documentToken || current.pageLanguage !== language) return
+      const cfg = ports.config()
+      if (cfg.autoTranslate || cfg.to === language || cfg.excludedLanguages.includes(language)) return
+      const next = cfg.autoTranslateLanguages.filter(item => item !== language)
+      if (enabled) next.push(language)
+      await ports.persistRule({autoTranslateLanguages: normalizeExcludedLanguages(next)})
+    } catch (error) {
+      if (task.current()) ports.onFailure?.(diagnoseFailure(error))
+    } finally {task.finish()}
   }
   async function setAlways(enabled: boolean) {
     const task = beginRule(enabled);if (!task) return
@@ -230,5 +253,5 @@ export function createPopupPageActions(ports: PopupPagePorts) {
     if (!documentToken || incomingToken !== documentToken) {probeCurrentDocument(incomingToken, response);return}
     stateSequence += 1;state.translated = response.isTranslated === true;ports.onStatus?.(response)
   }
-  return {hydrate, toggle, retry, receiveStatus, section, setAlways, setDisabled, invalidate}
+  return {hydrate, toggle, retry, receiveStatus, section, setAlways, setDisabled, setLanguage, invalidate}
 }

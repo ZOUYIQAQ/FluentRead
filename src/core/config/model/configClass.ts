@@ -164,6 +164,7 @@ export class Config {
     uiLanguage: UiLanguage; // 扩展界面语言，不影响网页翻译的目标语言
     uiLanguageSetupCompleted: boolean; // 是否已完成首次 Popup 的界面语言选择
     autoTranslate: boolean; // 是否即时翻译
+    autoTranslateLanguages: string[]; // 根据整页原文语言启动自动翻译
     alwaysTranslateDomains: string[]; // 始终自动翻译的可注册域名（eTLD+1）
     disabledExtensionDomains: string[]; // 禁用扩展的可注册域名（eTLD+1）
     translationOnlyDomains: string[]; // 仅显示译文的网站；其他网站继续沿用全局 display
@@ -404,6 +405,7 @@ export class Config {
         this.uiLanguage = defaultOption.uiLanguage;
         this.uiLanguageSetupCompleted = false;
         this.autoTranslate = false;
+        this.autoTranslateLanguages = [];
         this.alwaysTranslateDomains = [];
         this.disabledExtensionDomains = [];
         this.translationOnlyDomains = [];

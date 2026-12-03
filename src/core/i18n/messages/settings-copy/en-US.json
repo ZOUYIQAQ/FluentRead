@@ -1,5 +1,10 @@
 {
   "messages": {
+    "popup.translationLanguages": "Languages",
+    "settings.pageLanguage.title": "Auto-translate by page language",
+    "settings.pageLanguage.description": "Automatically translate pages in the selected languages. The target language and excluded languages are skipped.",
+    "settings.pageLanguage.all": "Select all languages",
+    "settings.pageLanguage.always": "Always translate pages in {language}",
     "safari.freePool.policy": "Safari uses only authorized free translation services",
     "safari.freePool.loading": "Checking service permissions…",
     "safari.freePool.error": "Could not check service permissions. Reopen the panel or settings and try again.",
