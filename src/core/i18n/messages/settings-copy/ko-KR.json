@@ -1,5 +1,10 @@
 {
   "messages": {
+    "popup.translationLanguages": "번역 언어",
+    "settings.pageLanguage.title": "페이지 언어별 자동 번역",
+    "settings.pageLanguage.description": "선택한 언어의 페이지를 자동으로 번역합니다. 대상 언어와 제외한 언어는 건너뜁니다.",
+    "settings.pageLanguage.all": "모든 언어 선택",
+    "settings.pageLanguage.always": "{language} 페이지 항상 번역",
     "safari.freePool.policy": "Safari에서는 접근이 허용된 무료 번역 서비스만 사용합니다",
     "safari.freePool.loading": "서비스 접근 권한 확인 중…",
     "safari.freePool.error": "접근 권한을 확인하지 못했습니다. 패널이나 설정을 다시 열고 시도하세요.",

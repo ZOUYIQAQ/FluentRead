@@ -181,6 +181,15 @@ it('leaves a newer edit and its caret untouched when it arrives before inserted-
   ui.host.querySelector('.harness-prompt-variables button')!.dispatchEvent(new win.Event('click',{bubbles:true}));
   preferences.systemPrompt='Newer edit';await flush();expect(field.value).toBe('Newer edit');expect(focus).not.toHaveBeenCalled();
 });
+it('自动翻译语言允许全选与清空，管理窗口与原有排除名单独立',async()=>{
+  let ui:ReturnType<typeof mount>;
+  ui=mount(ExcludedLanguageSettings,{autoTranslate:true,modelValue:[],'onUpdate:modelValue':(value:string[])=>{ui.props.modelValue=value;}});
+  expect(ui.host.querySelector('[data-testid="auto-translate-languages"]')).toBeTruthy();
+  await click(button(ui.host,'settings.pageLanguage.all'));
+  expect(ui.props.modelValue).toEqual(options.to.map(item=>item.value));
+  await click(button(ui.host,'settings.excludedLanguages.clear'));
+  expect(ui.props.modelValue).toEqual([]);
+});
 it('preserves selected uncommon languages when collapsed, normalizes toggles, clears and relabels after locale changes',async()=>{
   const selected=options.to[options.to.length-1]!.value;let ui:ReturnType<typeof mount>;
   ui=mount(ExcludedLanguageSettings,{modelValue:[selected],'onUpdate:modelValue':(value:string[])=>{ui.props.modelValue=value;}});

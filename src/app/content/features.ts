@@ -9,7 +9,7 @@ export {
     handleTranslation,
     autoTranslateEnglishPage,
     invalidateFullPageTranslationSessionCache,
-    isFullPageTranslationActive, getTranslationToolbarStatus, getFullPageTranslationDiagnostic, getFullPageTranslationDocumentToken, readFullPageUnchangedCompletion,
+    getFullPageTranslationSessionId, isFullPageTranslationActive, getTranslationToolbarStatus, getFullPageTranslationDiagnostic, getFullPageTranslationDocumentToken, readFullPageUnchangedCompletion,
     getFullPageTranslationFrameState,
     noteBilingualHostGesture,
     resetFullPageTranslationRouteState,

@@ -1,13 +1,13 @@
 <!--
  * @file src/features/settings/ui/ExcludedLanguageSettings.vue
- * 文件职责：提供网页翻译排除语言的多选设置，使用可换行的选项按钮表达选中状态。
+ * 文件职责：提供整页自动翻译和段落排除共用的语言多选设置，使用可换行的选项按钮表达选中状态。
  * 主要内容：常用语言默认展开，更多语言可展开选择，收起时保留已选语言；支持键盘切换、清空和主题自适应。
  * 模块边界：只通过 v-model 编辑父级配置副本，保存、同步和翻译判断由现有配置服务及网页运行时负责。
  -->
 <template>
-  <SettingsGroup :title="t('settings.excludedLanguages.title')" :description="t('settings.excludedLanguages.description')" data-testid="excluded-language-settings">
+  <SettingsGroup :title="t(titleKey)" :description="t(autoTranslate ? 'settings.pageLanguage.description' : 'settings.excludedLanguages.description')" :data-testid="autoTranslate ? 'auto-translate-languages' : 'excluded-language-settings'">
     <div class="excluded-language-body">
-      <div class="excluded-language-options" role="group" :aria-label="t('settings.excludedLanguages.title')">
+      <div class="excluded-language-options" role="group" :aria-label="t(titleKey)">
         <button v-for="item in visibleOptions" :key="item.value" type="button"
           class="excluded-language-option" :class="{'is-selected': modelValue.includes(item.value)}"
           :data-language="item.value" :aria-pressed="modelValue.includes(item.value)"
@@ -18,6 +18,7 @@
       </div>
       <div class="excluded-language-actions">
         <button type="button" :aria-expanded="expanded" @click="expanded = !expanded">{{ t(expanded ? 'settings.excludedLanguages.less' : 'settings.excludedLanguages.more') }}</button>
+        <button v-if="autoTranslate && modelValue.length < options.to.length" type="button" @click="emit('update:modelValue', options.to.map(item => item.value))">{{ t('settings.pageLanguage.all') }}</button>
         <button v-if="modelValue.length" type="button" @click="emit('update:modelValue', [])">{{ t('settings.excludedLanguages.clear') }}</button>
       </div>
     </div>
@@ -31,11 +32,13 @@ import {normalizeExcludedLanguages} from '@/src/core/config/pageTranslation';
 import {useUiI18n} from '@/src/ui/i18n';
 import SettingsGroup from './components/SettingsGroup.vue';
 
-const props = defineProps<{modelValue: string[]}>();
+const props = defineProps<{modelValue: string[]; autoTranslate?: boolean}>();
 const emit = defineEmits<{'update:modelValue': [value: string[]]}>();
 const {t, language} = useUiI18n();
+const titleKey = computed(() => props.autoTranslate ? 'settings.pageLanguage.title' : 'settings.excludedLanguages.title');
 const expanded = ref(false);
 const visibleOptions = computed(() => options.to.filter((item, index) => expanded.value || index < 8 || props.modelValue.includes(item.value)));
+/** 以当前界面语言展示语言目录中的名称。 */
 function label(value: string, fallback: string): string {
   const parts = getMultilingualTargetLanguageLabel(value, fallback, language.value).split(' / ');
   // 目录的中文条目以中文开头；其他条目为原生名 / 英文名 / 中文名。
@@ -44,6 +47,7 @@ function label(value: string, fallback: string): string {
     ? parts[parts.length - 1]!
     : parts[0]!;
 }
+/** 切换一个语言选项并沿用统一的目录顺序。 */
 function toggle(value: string): void {
   emit('update:modelValue', normalizeExcludedLanguages(props.modelValue.includes(value)
     ? props.modelValue.filter(item => item !== value) : [...props.modelValue, value]));

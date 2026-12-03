@@ -231,3 +231,78 @@ it('restores an already translated page before retry and drops a PDF-open comple
 it('retries an untranslated page directly without an unnecessary restore',async()=>{
   const f=setup();await f.actions.retry();expect(f.send).toHaveBeenCalledWith(7,{type:'contextMenuTranslate',action:'fullPage'});expect(f.send).toHaveBeenCalledOnce();
 })
+
+describe('弹窗的整页语言偏好', () => {
+  it('先核对顶层文档和语言，再单独保存勾选或取消的语言', async () => {
+    const f = setup();
+    f.send.mockResolvedValue({documentToken:'first', pageLanguage:'en'});
+    await f.actions.hydrate();
+    expect(f.state.pageLanguage).toBe('en');
+    await f.actions.setLanguage('en', true);
+    expect(f.persistRule).toHaveBeenLastCalledWith({autoTranslateLanguages:['en']});
+    f.cfg.autoTranslateLanguages = ['en','ja'];
+    await f.actions.setLanguage('en', false);
+    expect(f.persistRule).toHaveBeenLastCalledWith({autoTranslateLanguages:['ja']});
+    f.send.mockResolvedValue({documentToken:'new', pageLanguage:'en'});
+    await f.actions.setLanguage('en', true);
+    expect(f.persistRule).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('语言开关的过期响应与保存边界', () => {
+  it('页面忙、语言已变或规则不适用时保留配置，浏览器失败可重试', async () => {
+    const f = setup();
+    f.send.mockResolvedValue({documentToken:'doc', pageLanguage:'en'});
+    await f.actions.hydrate();
+    f.state.savingRule = true;
+    await f.actions.setLanguage('en', true);
+    f.state.savingRule = false;
+    for (const lang of ['', 'ja']) await f.actions.setLanguage(lang, true);
+    f.cfg.on = false;
+    await f.actions.setLanguage('en', true);
+    f.cfg.on = true;
+    f.cfg.disabledExtensionDomains = ['example.com'];
+    await f.actions.setLanguage('en', true);
+    f.cfg.disabledExtensionDomains = [];
+    for (const config of [{autoTranslate:true}, {autoTranslate:false,to:'en'}, {to:'zh-Hans',excludedLanguages:['en']}]) {
+      Object.assign(f.cfg, config);
+      await f.actions.setLanguage('en', true);
+    }
+    expect(f.persistRule).not.toHaveBeenCalled();
+    f.cfg.excludedLanguages = [];
+    f.persistRule.mockRejectedValueOnce(Error('保存失败'));
+    await f.actions.setLanguage('en', true);
+    expect(f.failure).toHaveBeenCalledOnce();
+    expect(f.cfg.autoTranslateLanguages).toEqual([]);
+    await f.actions.setLanguage('en', true);
+    expect(f.persistRule).toHaveBeenCalledTimes(2);
+    const stale=deferred<unknown>();
+    f.send.mockReturnValueOnce(stale.promise);
+    const request=f.actions.setLanguage('en', true);
+    await Promise.resolve();
+    await Promise.resolve();
+    f.setActive(false);
+    stale.reject(Error('页面已关闭'));
+    await request;
+    expect(f.failure).toHaveBeenCalledOnce();
+  });
+  it('读取过程中导航或文档身份失效时拒绝旧请求', async () => {
+    const f=setup();
+    f.send.mockResolvedValue({documentToken:'doc', pageLanguage:'en'});
+    await f.actions.hydrate();
+    for(const reply of [undefined, {documentToken:'doc',pageLanguage:'ja'}]) {
+      f.send.mockResolvedValueOnce(reply);
+      await f.actions.setLanguage('en',true);
+    }
+    const gate=deferred<unknown>();
+    f.send.mockReturnValueOnce(gate.promise);
+    const pending=f.actions.setLanguage('en',true);
+    await Promise.resolve();
+    f.actions.invalidate();
+    gate.resolve({documentToken:'doc',pageLanguage:'en'});
+    await pending;
+    f.getTab.mockResolvedValueOnce({id:7,url:'https://elsewhere.test/'});
+    await f.actions.setLanguage('en',true);
+    expect(f.persistRule).not.toHaveBeenCalled();
+  });
+});

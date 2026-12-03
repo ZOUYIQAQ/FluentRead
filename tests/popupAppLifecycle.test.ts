@@ -187,7 +187,7 @@ describe('实际 Popup 缓存模板与页面操作',()=>{
     await mount();expect(state.showLanguageOnboarding).toBe(true);expect(state.onboardingLanguage).toBe(row.expected);expect(getTab).not.toHaveBeenCalled();expect(send).not.toHaveBeenCalled()
     for(let i=0;i<50&&![...events.values()].some(value=>value.onConfirmed);i++){await drain();await new Promise(resolve=>setTimeout(resolve,1))}
     const child=[...events.values()].find(value=>value.onConfirmed)!;expect(child.onConfirmed).toBeTypeOf('function');child.onConfirmed('en-US');await drain()
-    expect(state.showLanguageOnboarding).toBe(false);expect(state.onboardingLanguage).toBe('en-US');expect(getTab).toHaveBeenCalledTimes(1);expect(send).toHaveBeenCalledTimes(1);expect(send).toHaveBeenCalledWith(7,{type:'getFullPageTranslationState'},{frameId:0})
+    expect(state.showLanguageOnboarding).toBe(false);expect(state.onboardingLanguage).toBe('en-US');expect(getTab).toHaveBeenCalledTimes(1);expect(send).toHaveBeenCalledTimes(1);expect(send).toHaveBeenCalledWith(7,{type:'getFullPageTranslationState',includePageLanguage:true},{frameId:0})
   })
   it('配置水合失败保留初始草稿，编辑不保存且卸载释放媒体监听',async()=>{
     const gate=deferred<void>();fixture.ready=gate.promise;const warn=vi.spyOn(console,'warn').mockImplementation(()=>{})
@@ -855,6 +855,14 @@ describe('实际 Popup 缓存模板与页面操作',()=>{
     createTab.mockClear();await state.openOptions('settings-sites','adaptation');url=new URL(createTab.mock.calls[0][0].url);expect(url.searchParams.get('target')).toBe('adaptation');expect(url.searchParams.has('returnTabId')).toBe(false)
     createTab.mockClear();await state.openOptions('settings-services','connections','openai');url=new URL(createTab.mock.calls[0][0].url);expect(url.searchParams.get('service')).toBe('openai');expect(url.searchParams.get('target')).toBe('connections');expect(url.searchParams.get('returnTabId')).toBe('7')
   })
+  it('隐藏网站规则后仍可直接打开通用设置中的语言选择',async()=>{
+    config.interfaceVisibility.popupSiteRule=false
+    await mount()
+    const manage=document.querySelector('.language-pair [data-setting="manage-auto-translate-languages"]')!
+    await eventOf(manage)();await drain()
+    expect(createTab).toHaveBeenCalledWith({url:'extension://options.html?target=auto-translate-languages#settings-general'})
+    expect(commands()).toHaveLength(0)
+  })
   it.each(['nested','hidden','independent'] as const)('诊断状态入口在%s网站模块布局下仍唯一归属翻译区，保留既有模块顺序',async layout=>{
     if(layout==='hidden')config.interfaceVisibility.popupSiteRule=false
     if(layout==='independent')config.popupModuleOrder=['siteRule','translation','quickFeatures','footer']
@@ -930,7 +938,7 @@ describe('实际 Popup 缓存模板与页面操作',()=>{
     const sender={id:'fixture-extension',url:'https://example.com/a',tab:{id:7,url:'https://example.com/a'},frameId:0}
     runtimeEvent({type:'fullPageTranslationState',isTranslated:true,toolbarStatus:'translating',documentToken:'late-ready-document'},sender);await drain()
     expect(button('page-translation').getAttribute('aria-pressed')).toBe('true');expect(document.querySelector('.first-use-hint')).toBeNull()
-    expect(commands()).toHaveLength(0);expect(send).toHaveBeenLastCalledWith(7,{type:'getFullPageTranslationState'},{frameId:0})
+    expect(commands()).toHaveLength(0);expect(send).toHaveBeenLastCalledWith(7,{type:'getFullPageTranslationState',includePageLanguage:true},{frameId:0})
   })
   it('局部等待期间锁定实际按钮，连续旧事件只发送一次并只关闭一次',async()=>{
     await mount();const query=deferred<Array<{id:number;url:string}>>();getTab.mockReturnValueOnce(query.promise);const click=eventOf(button('section-translation')),pending=click();await click();await settle();expect(button('page-translation').hasAttribute('disabled')).toBe(true);query.resolve([{id:7,url:'https://example.com/a'}]);await pending;expect(commands()).toHaveLength(1);expect(close).toHaveBeenCalledOnce()
@@ -957,7 +965,10 @@ describe('实际 Popup 缓存模板与页面操作',()=>{
     await mount();const reply=deferred(),commit=deferred();send.mockReturnValueOnce(reply.promise);const pending=eventOf(button('page-translation'))();await drain()
     const disabled=document.querySelector('[data-setting="disable-extension-site"]')!;expect(disabled.hasAttribute('disabled')).toBe(false);patches.mockReturnValueOnce(commit.promise);eventOf(disabled)();await drain()
     expect(state.pageState.busy).toBe(false);expect(state.pageState.savingRule).toBe(true);expect(document.querySelectorAll('.site-rule-saving')).toHaveLength(2);expect(state.notice).toBe('');expect(patches).toHaveBeenCalledWith(expect.objectContaining({disabledExtensionDomains:['example.com']}))
-    for(const element of document.querySelectorAll('.site-rule-button')) {expect(element.hasAttribute('disabled')).toBe(true);expect(element.getAttribute('aria-busy')).toBe('true')}
+    const siteSwitches = document.querySelectorAll('[data-popup-module="siteRule"] [role="switch"]')
+    expect(siteSwitches).toHaveLength(2)
+    for(const element of siteSwitches) {expect(element.hasAttribute('disabled')).toBe(true);expect(element.getAttribute('aria-busy')).toBe('true')}
+    expect(document.querySelector('[data-setting="manage-auto-translate-languages"]')!.hasAttribute('disabled')).toBe(false)
     reply.resolve({status:'success',isTranslated:true});await pending;await drain();expect(state.pageTranslated).toBe(false);commit.resolve(undefined);await drain()
     expect(state.pageState.savingRule).toBe(false);expect(state.notice).toBe('');expect(document.querySelector('.notice')).toBeNull();expect(document.querySelector('[data-setting="disable-extension-site"]')?.textContent).toContain('已禁用扩展')
   })

@@ -533,6 +533,27 @@ describe('read-only exact unchanged query on existing content state channel', ()
     }
 
     type QueryFixture = Awaited<ReturnType<typeof createQueryFixture>>;
+    it('仅弹窗主动请求且页面可用时返回原文语言，旧调用继续使用原协议', async () => {
+        const {createContentRuntimeMessageHandler} = await import('@/src/app/content/messageRuntime');
+        const ctx = {isInvalid:false};
+        const lifecycle = {disabled:false, suspended:false};
+        const readPageLanguage = vi.fn(async () => 'en');
+        const handler = createContentRuntimeMessageHandler(ctx as never, {readPageLanguage,
+            isSiteDisabled:()=>lifecycle.disabled, isPageSuspended:()=>lifecycle.suspended, updateSiteDisabled:vi.fn()});
+        const respond=vi.fn(), message={type:'getFullPageTranslationState',includePageLanguage:true};
+        handler(message,{},respond);
+        await Promise.resolve();
+        expect(respond).toHaveBeenLastCalledWith(expect.objectContaining({pageLanguage:'en'}));
+        readPageLanguage.mockRejectedValueOnce(new Error('页面已切换'));
+        handler(message,{},respond);
+        await Promise.resolve();
+        expect(respond.mock.lastCall?.[0]).not.toHaveProperty('pageLanguage');
+        ctx.isInvalid=true; handler(message,{},respond);ctx.isInvalid=false;
+        lifecycle.disabled=true;handler(message,{},respond);lifecycle.disabled=false;
+        lifecycle.suspended=true;handler(message,{},respond);lifecycle.suspended=false;
+        mocks.config.on=false;handler(message,{},respond);
+        expect(readPageLanguage).toHaveBeenCalledTimes(2);
+    });
     const trustedSender = {id: 'owned-extension'};
     const firstQuery = {selector: '.owner', index: 0, source: 'First source', sessionId: 7};
 

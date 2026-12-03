@@ -31,6 +31,7 @@ export type SettingsSearchTarget = {
   id: string
   sectionId: string
   targetId: string
+  labelKey?: string
   label: string
   description: string
   searchTerms: string
@@ -44,7 +45,11 @@ export const settingsSearchTargets: readonly SettingsSearchTarget[] = [
   },
   {
     id: 'information-highlight', sectionId: 'settings-translation', targetId: 'information-highlight-settings',
-    label: '智能高亮', description: '网页翻译', searchTerms: '文本智能高亮、信息高亮、重点高亮、意外度、surprisal、关键词、密度、本地模型、隐私',
+    label: '智能高亮', labelKey: 'informationHighlight.title', description: '网页翻译', searchTerms: '文本智能高亮、信息高亮、重点高亮、意外度、surprisal、关键词、密度、本地模型、隐私',
+  },
+  {
+    id: 'auto-translate-languages', sectionId: 'settings-general', targetId: 'auto-translate-languages',
+    label: '按页面语言自动翻译', labelKey: 'settings.pageLanguage.title', description: '通用设置', searchTerms: '按语言自动翻译、按网页语言自动翻译、始终翻译英语网页、自动翻译语言',
   },
   {
     id: 'feature-services', sectionId: 'settings-general', targetId: 'feature-services',

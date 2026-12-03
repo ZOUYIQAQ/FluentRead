@@ -66,6 +66,8 @@
       <strong>{{ defaultTextServiceLabel }}</strong>
       <p>{{ selectedTextServiceUnavailableMessage }}请在上方选择可用服务。</p>
     </div>
+    <ExcludedLanguageSettings id="auto-translate-languages" v-model="config.autoTranslateLanguages" auto-translate
+      data-settings-anchor="auto-translate-languages" :data-settings-anchor-label="t('settings.pageLanguage.title')" />
     <SettingsGroup :title="t('settings.general.preferences')" data-settings-anchor="preferences" :data-settings-anchor-label="t('settings.general.preferences')">
       <SettingsItem data-testid="ui-language-setting" :label="t('settings.general.language')">
         <template #copy>

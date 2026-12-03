@@ -19,11 +19,12 @@ import {clearLegacyPageTranslationCache} from '@/src/services/translation/legacy
 import {getCenterPoint} from '@/src/shared/geometry/touch';
 import {isRawXmlContentDocument} from '@/src/shared/dom/documentType';
 import {createContentFeatureRegistry, type ContentFeatureRegistry} from './featureRegistry';
+import {createLanguageAutoTranslation} from './pageLanguage';
 import {createContentHotkeyRuntime} from './hotkeyRuntime';
 import {createContentRuntimeMessageHandler, type ContentRuntimeMessageHandler} from './messageRuntime';
 import {
     autoTranslateEnglishPage, cancelPendingHoverTranslation, createInputTranslationContentFeature, handleTranslation,
-    inputBoxTranslationConfigKey, isFullPageTranslationActive, noteBilingualHostGesture,
+    inputBoxTranslationConfigKey, getFullPageTranslationSessionId, isFullPageTranslationActive, noteBilingualHostGesture,
     mountHoverTranslationContentFeature, mountParagraphCopyContentFeature, mountSectionTranslationContentFeature,
     translateSelectionFromRange, restoreOriginalContent, resetFullPageTranslationRouteState, createPageTranslationDisplayModeSync,
 } from './features';
@@ -88,6 +89,10 @@ export async function startContentApp(ctx: ContentScriptContext,
     let activePageFeatureRegistry: ContentFeatureRegistry | null = null;
     let removePageStyles: (() => void) | null = null;
     let inputBoxConfigGeneration = 0;
+    const pageLanguage = createLanguageAutoTranslation(document, () => window.location.href, {
+        source: () => config.from, active: isFullPageTranslationActive, session: () => getFullPageTranslationSessionId(), start: autoTranslateEnglishPage,
+        restore: restoreOriginalContent, refresh: () => { if (featureController && isPageRuntimeEnabled()) pageAvailability?.refreshAutoTranslation(); },
+    });
     let previousInputBoxConfigKey = inputBoxTranslationConfigKey(config);
     const pageTranslationFont = import.meta.env.BROWSER === 'userscript' ? undefined : createPageTranslationFontRuntime({document, onChange: () => document.dispatchEvent(new Event('fluentread-page-translation-font-changed'))});
     const informationHighlight = import.meta.env.BROWSER === 'userscript' ? undefined : createPageInformationHighlightRuntime({
@@ -112,6 +117,7 @@ export async function startContentApp(ctx: ContentScriptContext,
         installEmbeddedTopFrameBridge(isPageRuntimeEnabled, pageEventController.signal, () => pageTranslationFont?.read() === true);
     }
     const disposePageFeatures = (): void => {
+        pageLanguage.stop();
         if (import.meta.env.BROWSER !== 'userscript') pageTranslationFont?.reset(); featureController?.abort(); featureController = null;
         optionalContentFeatures?.dispose(); optionalContentFeatures = null;
         restoreOriginalContent(); cancelAllTranslations();
@@ -199,10 +205,11 @@ export async function startContentApp(ctx: ContentScriptContext,
     pageAvailability = createContentPageAvailabilityRuntime({
         isEnabled: isPageRuntimeEnabled, isPageFeaturesActive: () => featureController !== null,
         isVideoPage: () => import.meta.env.BROWSER !== 'userscript' && (isDedicatedVideoPage(window.location) || isGenericHtmlMediaPage(window.location)),
-        shouldAutomaticallyTranslate: () => siteRules.shouldAutoTranslate(window.location.href),
+        shouldAutomaticallyTranslate: () => pageLanguage.shouldTranslate(siteRules.shouldAutoTranslate(window.location.href), config),
         getPageIdentity: () => window.location.href, isFullPageTranslationActive,
         setMainWorldBridgesEnabled: (enabled) => setMainWorldBridgesEnabled(document, enabled),
-        activatePageFeatures, disposePageFeatures, mountVideoSubtitle: mountLazyVideoSubtitle, autoTranslate: autoTranslateEnglishPage,
+        activatePageFeatures, disposePageFeatures, mountVideoSubtitle: mountLazyVideoSubtitle,
+        autoTranslate: pageLanguage.start,
     });
     const applySiteDisabledState = async (disabled: boolean): Promise<void> => {
         if (cleanedUp) return;
@@ -220,6 +227,7 @@ export async function startContentApp(ctx: ContentScriptContext,
         reconcileFeatures: () => { void activePageFeatureRegistry?.reconcileEnabled(); },
     }), {signal: pageEventController.signal});
     const runtimeMessageListener: ContentRuntimeMessageHandler = createContentRuntimeMessageHandler(ctx, {
+        readPageLanguage: pageLanguage.read,
         ...(import.meta.env.BROWSER === 'userscript' ? {} : {pageTranslationFont}), isSiteDisabled: () => currentPageSiteDisabled, updateSiteDisabled: applySiteDisabledState,
         isPageSuspended: pageLifecycle.isSuspended, ...(import.meta.env.BROWSER === 'userscript' ? {reconcileUserscriptPage: () => reconcileCurrentContentPage(
             () => pageAvailability!.reconcile(), () => activePageFeatureRegistry, () => !cleanedUp && !ctx.isInvalid && !pageLifecycle.isSuspended() && !currentPageSiteDisabled, () => config.on)} : {informationHighlight}),
